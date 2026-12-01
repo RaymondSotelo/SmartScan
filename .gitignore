@@ -431,3 +431,6 @@ FodyWeavers.xsd
 # Added this to prevent bin/obj from appearing to github
 [Bb]in/
 [Oo]bj/
+
+appsettings.Development.json
+appsettings.Development.json

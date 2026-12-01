@@ -249,79 +249,87 @@
                     </div>
                 </div>
 
-                <!-- PANE 3: PHILSYS NATIONAL ID (AGE RESTRICTION) -->
-                <div id="nationalid-left-pane" class="h-100 flex-column justify-content-between overflow-hidden verification-scroll-unlock" style="display: none;">
-                    <div class="overflow-hidden d-flex flex-column h-100 verification-scroll-unlock">
-
-                        <!-- Header Info -->
-                        <div class="px-2 pt-2 flex-shrink-0">
-                            <h4 class="mb-1 fw-bold" style="color: #1162a3;">PhilSys Age Verification</h4>
-                            <p class="fw-medium text-secondary mb-0">Required for purchase of 18+ restricted merchandise.</p>
+                <!-- PANE 3: PHILIPPINE ID AGE VERIFICATION (ANY VALID PH ID + PHILSYS FAST-PATH) -->
+                <div id="nationalid-left-pane" class="h-100 flex-column justify-content-between overflow-hidden" style="display: none;">
+                    <div class="overflow-y-auto no-scrollbar pe-1">
+                        <!-- Context Banner -->
+                        <div class="alert alert-warning border-warning-subtle rounded-4 p-2 px-3 mb-2 d-flex align-items-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-triangle-exclamation text-warning fs-5"></i>
+                            <div>
+                                <div class="fw-bold text-dark" style="font-size: 13px;">Age-Restricted Item Detected</div>
+                                <div class="text-secondary" style="font-size: 11.5px;">Present any valid Philippine ID (PhilSys, Driver's License, UMID, Passport, Postal, PRC) to confirm 18+.</div>
+                            </div>
                         </div>
 
-                        <div class="card border-0 shadow-sm rounded-4 p-3 p-sm-4 bg-light mb-3 flex-shrink-0">
+                        <!-- Unified Philippine ID Verification Card -->
+                        <div class="p-3 rounded-4 border bg-light bg-opacity-50" style="border-color: #cfe2f3 !important;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="fw-bold text-uppercase text-secondary mb-0" style="font-size: 11px; letter-spacing: 0.6px;">
+                                    <i class="fa-solid fa-id-card me-1 text-primary"></i>Philippine ID Verification
+                                </h6>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1" style="font-size: 10.5px;">
+                                    Any Valid PH ID
+                                </span>
+                            </div>
 
-                            <!-- Manual PCN & DOB Inputs -->
-                            <div class="mb-3">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <label class="control-label fw-semibold mb-1" style="color: #1162a3;">16-Digit PCN</label>
+                            <!-- Live Verification Status Banner -->
+                            <div class="p-2 px-3 rounded-3 border bg-white d-flex align-items-center gap-3 mb-2 shadow-xs">
+                                <div id="idResultIcon" class="rounded-circle bg-primary bg-opacity-10 text-primary p-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; flex-shrink: 0;">
+                                    <i class="fa-solid fa-qrcode fa-lg"></i>
                                 </div>
-                                <div class="input-group shadow-sm rounded-3 overflow-hidden border bg-white">
-                                    <input type="text"
-                                           id="digitalIdInput"
-                                           inputmode="numeric"
-                                           class="form-control rounded-3 border-0 shadow-none ps-3 font-monospace fw-semibold"
-                                           placeholder="e.g. 1234567891234567" />
+                                <div class="overflow-hidden flex-grow-1">
+                                    <div id="idDisplayPayload" class="fw-bold text-dark text-truncate" style="font-size: 13px;">Ready to Scan or Upload ID</div>
+                                    <div id="idDisplaySub" class="text-muted text-truncate" style="font-size: 11px;">Point PhilSys QR or hold front of any PH ID to camera</div>
+                                    <div id="ageResultContainer" class="mt-1" style="display: none;">
+                                        <span id="ageClassificationBadge" class="badge rounded-pill px-2 py-1" style="font-size: 10.5px;"></span>
+                                        <span id="dobDisplayText" class="ms-2 small fw-semibold text-secondary" style="font-size: 11px;"></span>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <label class="control-label fw-semibold mb-1" style="color: #1162a3;">Date of Birth</label>
-                                </div>
-                                <div class="input-group shadow-sm rounded-3 overflow-hidden border bg-white">
-                                    <input type="date"
-                                           id="manualDobInput"
-                                           class="form-control rounded-3 border-0 shadow-none ps-3 fw-semibold" />
-                                </div>
-                            </div>
-
-                            <!-- Action Buttons -->
-                            <div class="d-flex flex-column gap-2">
-                                <button type="button" class="btn btn-primary rounded-pill fw-bold py-2 shadow-sm"
-                                        style="background-color: #1162a3; border-color: #1162a3;"
-                                        onclick="verifyGovernmentId()">
-                                    <i class="fa-solid fa-shield-check me-2"></i>Verify Age
+                            <!-- Primary Actions: Any Valid PH ID (Camera Capture / Photo Upload) -->
+                            <div class="d-grid gap-2 mb-3">
+                                <button type="button" class="btn btn-success rounded-pill fw-bold py-2 shadow-sm" style="font-size: 13px;"
+                                        onclick="captureAndVerifyAnyPhId()">
+                                    <i class="fa-solid fa-camera me-2"></i>Capture & Verify Any PH ID
                                 </button>
-                                <label class="btn btn-outline-secondary rounded-pill fw-semibold shadow-sm mb-0 cursor-pointer">
-                                    <i class="fa-solid fa-image me-1"></i>Upload QR Image File
-                                    <input type="file" id="qrImageUpload" class="d-none" accept="image/*">
+
+                                <label class="btn btn-outline-primary rounded-pill fw-semibold py-1 shadow-sm mb-0" style="font-size: 12.5px; cursor: pointer;">
+                                    <i class="fa-solid fa-cloud-arrow-up me-1"></i>Upload Any PH ID Photo (or PhilSys QR)
+                                    <input type="file" id="anyPhIdUpload" class="d-none" accept="image/*">
                                 </label>
                             </div>
-                        </div>
 
-                        <!-- Result Card -->
-                        <div class="card border rounded-3 p-3 bg-white shadow-sm flex-shrink-0 mb-3 mb-lg-0" id="idVerificationCard">
-                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                                <div class="d-flex align-items-center gap-3">
-                                    <div id="idResultIcon" class="rounded-circle bg-light text-secondary p-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 48px; height: 48px;">
-                                        <i class="fa-solid fa-id-card fa-lg"></i>
+                            <!-- Collapsible / Compact Offline PhilSys PCN Fallback -->
+                            <div class="border-top pt-2" style="border-color: #dbeafe !important;">
+                                <div class="text-uppercase fw-bold text-secondary mb-2" style="font-size: 10.5px; letter-spacing: 0.5px;">
+                                    <i class="fa-solid fa-keyboard me-1"></i>Manual PhilSys PCN Entry (Offline Fallback)
+                                </div>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-7">
+                                        <label class="form-label fw-semibold mb-1" style="color: #1162a3; font-size: 11.5px;">16-Digit PCN</label>
+                                        <input type="text" id="digitalIdInput" class="form-control form-control-sm rounded-3"
+                                               placeholder="e.g., 1234567890123456" maxlength="19" autocomplete="off">
                                     </div>
-                                    <div class="text-start">
-                                        <span class="fw-bold text-dark d-block" id="idDisplayPayload" style="font-size: 14px;">Pending Verification</span>
-                                        <small class="text-muted d-block" id="idDisplaySub">Scan QR or enter PCN and DOB manually.</small>
+                                    <div class="col-5">
+                                        <label class="form-label fw-semibold mb-1" style="color: #1162a3; font-size: 11.5px;">Date of Birth</label>
+                                        <input type="date" id="manualDobInput" class="form-control form-control-sm rounded-3">
                                     </div>
                                 </div>
-                                <div class="text-end ms-auto" id="ageResultContainer" style="display: none;">
-                                    <span class="badge rounded-pill px-3 py-1 fw-bold" id="ageClassificationBadge" style="font-size: 12px;">--</span>
-                                    <small class="text-muted d-block mt-1" id="dobDisplayText" style="font-size: 11px;"></small>
-                                </div>
+
+                                <button type="button" class="btn btn-primary btn-sm w-100 rounded-pill fw-bold py-2 shadow-sm"
+                                        style="background-color: #1162a3; border-color: #1162a3; font-size: 12.5px;"
+                                        onclick="verifyGovernmentId()">
+                                    <i class="fa-solid fa-shield-check me-1"></i>Verify PhilSys PCN & Age
+                                </button>
                             </div>
                         </div>
                     </div>
 
-                    <div class="alert alert-light border small text-muted mb-0 py-2 text-center rounded-3 mt-auto">
-                        <i class="fa-solid fa-id-card me-1 text-primary"></i> Present the PhilSys QR code directly in front of the scanner.
+                    <!-- Bottom Privacy Notice (Pinned to Bottom of Left Pane) -->
+                    <div class="pt-2 border-top flex-shrink-0 d-flex align-items-center justify-content-between text-muted" style="font-size: 11px;">
+                        <span><i class="fa-solid fa-lock text-success me-1"></i>RA 10173 Compliant: Processed in memory only</span>
+                        <span class="fw-semibold text-primary">18+ Gate Active</span>
                     </div>
                 </div>
             </div>
@@ -1641,6 +1649,204 @@
             } catch (err) {
                 console.error("Age check error:", err);
                 updateOverlayStatus("fa-server", "API Error", "text-danger");
+                isProcessingScan = false;
+            }
+        }
+
+        // 1. Capture current webcam frame from #qrLiveVideo (or #qrReader video) and send to Gemini Vision
+        async function captureAndVerifyAnyPhId() {
+            if (isProcessingScan) return;
+
+            const videoEl = document.getElementById("qrLiveVideo") || document.querySelector("#qrReader video");
+            if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth || !qrStream) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Camera Not Active',
+                    text: 'Please click "Enable Scanner" first, or use "Upload Any PH ID Photo".',
+                    confirmButtonColor: '#1162a3'
+                });
+                return;
+            }
+
+            isProcessingScan = true;
+            updateOverlayStatus("fa-spinner fa-spin", "Capturing & analyzing Philippine ID...", "text-info");
+
+            // Draw full native HD frame onto offscreen canvas (already 1920x1080 or 1280x720 from startRightQrScanner)
+            const canvas = document.createElement("canvas");
+            const maxDim = 1600; // Higher resolution keeps small birthdate text on physical IDs sharp
+            let width = videoEl.videoWidth;
+            let height = videoEl.videoHeight;
+            if (width > maxDim || height > maxDim) {
+                const ratio = Math.min(maxDim / width, maxDim / height);
+                width = Math.round(width * ratio);
+                height = Math.round(height * ratio);
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(videoEl, 0, 0, width, height);
+
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+            await submitPhIdImageToServer(dataUrl, "image/jpeg");
+        }
+
+        // 2. Upload Any PH ID Photo (Tries offline PhilSys QR fast-path first, falls back to Gemini Vision)
+        const anyPhIdUpload = document.getElementById("anyPhIdUpload");
+        if (anyPhIdUpload) {
+            anyPhIdUpload.addEventListener("change", async (e) => {
+                if (e.target.files.length === 0) return;
+                const file = e.target.files[0];
+                e.target.value = '';
+
+                if (isProcessingScan) return;
+                isProcessingScan = true;
+                updateOverlayStatus("fa-spinner fa-spin", "Scanning uploaded ID...", "text-info");
+
+                // Fast-path: Check if the uploaded photo is a PhilSys QR code first
+                try {
+                    const tempScanner = new Html5Qrcode("qrReader");
+                    const decodedText = await tempScanner.scanFile(file, false);
+                    if (decodedText && (decodedText.includes("national-id.gov.ph") || decodedText.includes("pcn") || decodedText.split('.').length === 3)) {
+                        isProcessingScan = false;
+                        await processPhilSysLiveScan(decodedText);
+                        return;
+                    }
+                } catch (_) {
+                    // Not a QR code (e.g., front of Driver's License, UMID, Passport) -> proceed to Gemini Vision
+                }
+
+                // Convert uploaded file to compressed JPEG base64 and send to Gemini Vision
+                try {
+                    const dataUrl = await resizeImageFileToDataUrl(file, 1280);
+                    await submitPhIdImageToServer(dataUrl, "image/jpeg");
+                } catch (err) {
+                    isProcessingScan = false;
+                    Swal.fire({ icon: 'error', title: 'Image Error', text: 'Could not read the uploaded image file.', confirmButtonColor: '#1162a3' });
+                }
+            });
+        }
+
+        // Helper: Resize uploaded image client-side so mobile photos upload in <300ms
+        function resizeImageFileToDataUrl(file, maxDim) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width, h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            const ratio = Math.min(maxDim / w, maxDim / h);
+                            w = Math.round(w * ratio);
+                            h = Math.round(h * ratio);
+                        }
+                        const canvas = document.createElement("canvas");
+                        canvas.width = w;
+                        canvas.height = h;
+                        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL("image/jpeg", 0.90));
+                    };
+                    img.onerror = reject;
+                    img.src = event.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // 3. Send image to /Home/VerifyAnyPhilippineId and handle result UI
+        async function submitPhIdImageToServer(dataUrl, mimeType) {
+            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            const iconBox = document.getElementById('idResultIcon');
+            const displayTitle = document.getElementById('idDisplayPayload');
+            const displaySub = document.getElementById('idDisplaySub');
+            const ageContainer = document.getElementById('ageResultContainer');
+            const ageBadge = document.getElementById('ageClassificationBadge');
+            const dobText = document.getElementById('dobDisplayText');
+
+            try {
+                const response = await fetch('/Home/VerifyAnyPhilippineId', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token
+                    },
+                    body: JSON.stringify({ imageBase64: dataUrl, mimeType: mimeType })
+                });
+
+                const res = await response.json();
+
+                if (res.isValid) {
+                    if (res.isUnderage) {
+                        iconBox.className = 'rounded-circle bg-danger bg-opacity-10 text-danger p-3 d-flex align-items-center justify-content-center';
+                        iconBox.innerHTML = '<i class="fa-solid fa-ban fa-lg"></i>';
+                        displayTitle.textContent = `Sale Prohibited: Minor (${res.idType})`;
+                        displaySub.textContent = `Calculated Age: ${res.age} yrs (${res.dobFormatted}). Restricted items cannot be sold.`;
+
+                        ageContainer.style.display = 'block';
+                        ageBadge.className = 'badge rounded-pill bg-danger text-white px-3 py-1';
+                        ageBadge.innerText = 'Underage (<18)';
+                        dobText.textContent = `Age: ${res.age} yrs`;
+
+                        updateOverlayStatus("fa-ban", "Age check failed: Customer is a minor", "text-danger");
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Underage Customer (<18)',
+                            text: `${res.idType} shows customer is ${res.age} years old. Sale of 18+ restricted items is prohibited.`,
+                            confirmButtonColor: '#dc3545'
+                        });
+                        isProcessingScan = false;
+                    } else {
+                        iconBox.className = 'rounded-circle bg-success bg-opacity-10 text-success p-3 d-flex align-items-center justify-content-center';
+                        iconBox.innerHTML = '<i class="fa-solid fa-shield-halved fa-lg"></i>';
+                        displayTitle.textContent = `${res.idType} (${res.idNumber})`;
+                        displaySub.textContent = `${res.fullName ? res.fullName + ' • ' : ''}Legal age confirmed. Proceeding to payment...`;
+
+                        ageContainer.style.display = 'block';
+                        dobText.textContent = `Age: ${res.age} yrs old`;
+                        ageBadge.className = 'badge rounded-pill bg-success text-white px-3 py-1';
+                        ageBadge.innerText = 'Adult (18+)';
+
+                        updateOverlayStatus("fa-check", `Adult Confirmed (${res.age} yrs)`, "text-success");
+                        sessionStorage.removeItem("verificationReason");
+                        sessionStorage.setItem("customerAgeVerified", "true");
+
+                        stopActiveCamera();
+                        stopRightQrScanner();
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Age Verified',
+                            text: `Verified via ${res.idType} (${res.age} yrs old). Redirecting to payment...`,
+                            timer: 1300,
+                            showConfirmButton: false
+                        }).then(() => {
+                            window.location.replace('/Home/Payment');
+                        });
+                    }
+                } else {
+                    iconBox.className = 'rounded-circle bg-warning bg-opacity-10 text-warning p-3 d-flex align-items-center justify-content-center';
+                    iconBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation fa-lg"></i>';
+                    displayTitle.textContent = 'ID Verification Failed';
+                    displaySub.textContent = res.message || 'Could not verify Philippine ID.';
+                    updateOverlayStatus("fa-xmark", "Invalid or unreadable ID", "text-danger");
+
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Verification Failed',
+                        text: res.message || 'Please present a clear, valid Philippine ID.',
+                        confirmButtonColor: '#1162a3'
+                    });
+                    isProcessingScan = false;
+                }
+            } catch (err) {
+                console.error("PH ID Verification Error:", err);
+                updateOverlayStatus("fa-server", "Verification API Error", "text-danger");
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Network Error',
+                    text: 'Unable to reach verification server. Please try again.',
+                    confirmButtonColor: '#1162a3'
+                });
                 isProcessingScan = false;
             }
         }

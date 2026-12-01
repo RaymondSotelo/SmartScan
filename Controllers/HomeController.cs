@@ -16,16 +16,22 @@ namespace SmartScan.Controllers
     {
         private readonly ILogger<HomeController> _logger;
         private readonly ApplicationDbContext _context;
+        private readonly IConfiguration _config;
+        private readonly IHttpClientFactory _httpClientFactory;
 
         // Centralized Philippine Standard Time (UTC+8) helper
         private static DateTime PhilippineNow => DateTime.UtcNow.AddHours(8);
 
         public HomeController(
             ILogger<HomeController> logger,
-            ApplicationDbContext context)
+            ApplicationDbContext context,
+            IConfiguration config,
+            IHttpClientFactory httpClientFactory)
         {
             _logger = logger;
             _context = context;
+            _config = config;
+            _httpClientFactory = httpClientFactory;
         }
 
         // -===================- [GET METHODS] -===================-
@@ -1351,6 +1357,170 @@ namespace SmartScan.Controllers
             });
         }
 
+        // VerifyAnyPhilippineId | Zero-shot Gemini Vision validation for any valid Philippine ID (in-memory only)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> VerifyAnyPhilippineId([FromBody] AnyPhIdVerifyRequest req)
+        {
+            if (req == null || string.IsNullOrWhiteSpace(req.ImageBase64))
+                return Json(new { isValid = false, message = "No ID image was captured or uploaded." });
+
+            string apiKey = _config["Gemini:ApiKey"] ?? "";
+            string model = _config["Gemini:Model"] ?? "gemini-3.5-flash-lite";
+
+            if (string.IsNullOrWhiteSpace(apiKey))
+                return Json(new { isValid = false, message = "Gemini API key is not configured on the server." });
+
+            // Strip data URL prefix if present (e.g., "data:image/jpeg;base64,")
+            string cleanBase64 = req.ImageBase64;
+            string mimeType = string.IsNullOrWhiteSpace(req.MimeType) ? "image/jpeg" : req.MimeType;
+
+            int commaIdx = cleanBase64.IndexOf(',');
+            if (commaIdx >= 0)
+            {
+                string header = cleanBase64.Substring(0, commaIdx);
+                if (header.Contains("image/png")) mimeType = "image/png";
+                else if (header.Contains("image/webp")) mimeType = "image/webp";
+                cleanBase64 = cleanBase64.Substring(commaIdx + 1);
+            }
+
+            string endpoint = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}";
+
+            string prompt = @"Analyze this image for retail age verification in the Philippines.
+                            1. Determine if this is a physical, legitimate Philippine government-issued or valid Philippine ID (e.g., PhilSys National ID / ePhilSys, LTO Driver's License, Philippine Passport, UMID, SSS, GSIS, PRC ID, Postal ID, Voter's ID, Senior Citizen ID, PWD ID, or valid Philippine School/Company ID with birthdate).
+                            2. Reject if the image is not an ID, is completely blurry/unreadable, is a blank/sample template, or is clearly a photo of another phone/monitor screen (spoof attempt).
+                            3. Extract the exact Date of Birth formatted strictly as YYYY-MM-DD. If the birthdate is unreadable or missing, return an empty string for dateOfBirth.
+                            4. Extract the holder's full name and a masked/partial ID number (last 4 characters only) for cashier confirmation.";
+
+            var payload = new
+            {
+                contents = new[]
+                {
+            new
+            {
+                parts = new object[]
+                {
+                    new { text = prompt },
+                    new
+                    {
+                        inline_data = new
+                        {
+                            mime_type = mimeType,
+                            data = cleanBase64
+                        }
+                    }
+                }
+            }
+        },
+                generationConfig = new
+                {
+                    temperature = 0.1,
+                    responseMimeType = "application/json",
+                    responseSchema = new
+                    {
+                        type = "OBJECT",
+                        properties = new
+                        {
+                            isValidPhilippineId = new { type = "BOOLEAN", description = "True only if this is a legitimate, readable Philippine ID and not a screen spoof or template." },
+                            idType = new { type = "STRING", description = "Name of the Philippine ID (e.g., LTO Driver's License, UMID, Philippine Passport, PhilSys ID, Postal ID, PRC ID)." },
+                            fullName = new { type = "STRING", description = "Cardholder full name as printed on the ID." },
+                            maskedIdNumber = new { type = "STRING", description = "Only the last 4 alphanumeric characters of the ID number, prefixed with ****." },
+                            dateOfBirth = new { type = "STRING", description = "Date of birth in strict YYYY-MM-DD format, or empty string if unreadable." },
+                            rejectionReason = new { type = "STRING", description = "If isValidPhilippineId is false or dateOfBirth is unreadable, explain briefly why." }
+                        },
+                        required = new[] { "isValidPhilippineId", "idType", "fullName", "maskedIdNumber", "dateOfBirth", "rejectionReason" }
+                    }
+                }
+            };
+
+            try
+            {
+                var client = _httpClientFactory.CreateClient();
+                client.Timeout = TimeSpan.FromSeconds(20);
+
+                string jsonPayload = JsonSerializer.Serialize(payload);
+                using var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+                using var response = await client.PostAsync(endpoint, content);
+
+                string responseBody = await response.Content.ReadAsStringAsync();
+                if (!response.IsSuccessStatusCode)
+                {
+                    _logger.LogError("Gemini API Error ({Status}): {Body}", response.StatusCode, responseBody);
+                    return Json(new { isValid = false, message = "ID verification service temporarily unavailable. Please retry." });
+                }
+
+                using var outerDoc = JsonDocument.Parse(responseBody);
+                string? modelJsonText = outerDoc.RootElement
+                    .GetProperty("candidates")[0]
+                    .GetProperty("content")
+                    .GetProperty("parts")[0]
+                    .GetProperty("text")
+                    .GetString();
+
+                if (string.IsNullOrWhiteSpace(modelJsonText))
+                    return Json(new { isValid = false, message = "Could not interpret ID response." });
+
+                using var resultDoc = JsonDocument.Parse(modelJsonText);
+                var root = resultDoc.RootElement;
+
+                bool isValidPhId = root.GetProperty("isValidPhilippineId").GetBoolean();
+                string idType = root.GetProperty("idType").GetString() ?? "Philippine ID";
+                string fullName = root.GetProperty("fullName").GetString() ?? "";
+                string maskedId = root.GetProperty("maskedIdNumber").GetString() ?? "****";
+                string dobRaw = root.GetProperty("dateOfBirth").GetString() ?? "";
+                string rejectionReason = root.GetProperty("rejectionReason").GetString() ?? "";
+
+                if (!isValidPhId)
+                {
+                    return Json(new
+                    {
+                        isValid = false,
+                        message = string.IsNullOrWhiteSpace(rejectionReason)
+                            ? "Unrecognized or invalid Philippine ID. Please present a clear, physical government ID."
+                            : rejectionReason
+                    });
+                }
+
+                if (string.IsNullOrWhiteSpace(dobRaw) || !DateTime.TryParse(dobRaw, out DateTime dob))
+                {
+                    return Json(new
+                    {
+                        isValid = false,
+                        message = $"Detected {idType}, but the Date of Birth could not be read clearly. Please retake with better lighting."
+                    });
+                }
+
+                // Exact age calculation using SmartScan's PhilippineNow clock
+                int age = PhilippineNow.Year - dob.Year;
+                if (PhilippineNow.Date < dob.Date.AddYears(age)) age--;
+
+                if (age < 5 || age > 120)
+                    return Json(new { isValid = false, message = "Extracted Date of Birth produced an invalid age. Please rescan." });
+
+                bool isUnderage = age < 18;
+
+                return Json(new
+                {
+                    isValid = true,
+                    idType = idType,
+                    fullName = fullName,
+                    idNumber = maskedId,
+                    dobFormatted = dob.ToString("MMM dd, yyyy"),
+                    age = age,
+                    isUnderage = isUnderage
+                });
+            }
+            catch (TaskCanceledException)
+            {
+                return Json(new { isValid = false, message = "ID scan timed out. Please check internet connection and try again." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unexpected error in VerifyAnyPhilippineId");
+                return Json(new { isValid = false, message = "Error processing ID image." });
+            }
+        }
+
         // Math Helpers
         private static double ComputeEuclideanDistance(float[] vA, float[] vB)
         {
@@ -1499,5 +1669,11 @@ namespace SmartScan.Controllers
         public string FullName { get; set; } = string.Empty;
         public string? ContactNumber { get; set; }
         public string? FaceEmbeddingJson { get; set; }
+    }
+
+    public class AnyPhIdVerifyRequest
+    {
+        public string? ImageBase64 { get; set; }
+        public string? MimeType { get; set; }
     }
 }
