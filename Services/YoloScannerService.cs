@@ -35,7 +35,7 @@
                 options.AppendExecutionProvider_CPU();
 
                 // Update this path if you save your retrained model in a new folder (e.g., my_model_v4)
-                _session = new InferenceSession(@"PythonScanner\my_model_v3\my_model.onnx", options);
+                _session = new InferenceSession(@"PythonScanner\my_model_v4\my_model.onnx", options);
 
                 try
                 {
